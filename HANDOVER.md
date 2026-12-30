@@ -1,38 +1,38 @@
 # Pre-lab handover
 
-Scope remains source-code development for O9 and proposed ART-025. The pre-lab source package is authorized for public availability. No tracker lifecycle change, AWS provisioning, full experimental matrix, article production, or publication of experiment results is authorized. This is a synthetic reliability study. No cloud or performance outcomes have been captured.
+Scope remains source-code development for O9 and proposed ART-025. The pre-lab source package is public. No tracker lifecycle change, AWS provisioning, full experimental matrix, article production, or publication of experimental results is authorized. No cloud or performance outcomes have been captured.
 
 ## Canonical standards
 
-Reviewed `audits/policy-v2-bundles/writer/references/laboratory-standards.md`, whose SHA-256 is `b02bd260ac9075a162175e14d718c9fcdac2c05acf1c36bbf762bddf182916e7`. This hash matches the writer bundle's `canonical-source-hashes.json` and the ART-008 lab and merge-check copies. The working `tinkerbrief-content-writer/references/laboratory-standards.md` copy has a different hash, so it was not used as the canonical revision.
+Reviewed the TinkerBrief writer policy v2 laboratory standards. SHA-256 `b02bd260ac9075a162175e14d718c9fcdac2c05acf1c36bbf762bddf182916e7` matches its canonical source index and the ART-008 lab and merge-check copies. The working writer checkout contains a different hash, so that copy was not treated as canonical.
 
-## Independent review and change
+## Independent review and fixes
 
-Reviewed the Compose services, container-local fault controls, bounded recovery policy, trial runner, sample schema, summary recomputation, workflow, safety controls, and proposed protocol. The experiment distinguishes unhealthy-but-running processes from process exits, gates intervention on sustained target health failure and dependency health, and caps restart attempts. Results remain synthetic and do not claim workload performance.
+Reviewed the Compose services, container-local fault controls, bounded recovery policy, trial runner, sample schema, independent summary, workflow, safety controls, and proposed protocol. The study separates unhealthy-but-running processes from process exits, requires sustained target health failure and a healthy dependency before intervention, and caps restart attempts. Results remain synthetic and are not performance claims.
 
-Found that the independent summary checker accepted a header-only sample CSV as a zero-observation report and had no tests. It now rejects empty rows and missing required columns. Added tests for recomputed counts and observed recovery, empty files, missing columns, non-monotonic timestamps, and missing sample files. Failed or censored observations remain visible rather than receiving fabricated recovery times.
+The summary checker previously accepted a header-only CSV as a zero-observation report and lacked tests. It now rejects empty rows, missing required columns, non-monotonic times, and missing sample files. Five summary-checker tests cover those cases and recomputed counts.
 
-## Verified pre-lab checks
+The first CI run also surfaced an HTTP response cleanup warning. The probe client and dependency health checker now close HTTP error responses, and the service tests cover a failed probe. Workflow actions were upgraded to Node 24-compatible major versions.
 
-- 14 unit and integration tests passed on Python 3.12.16, including five summary-checker tests.
-- `docker compose -f compose.yaml config --quiet` passed.
-- Python compilation passed on Python 3.12.16.
-- The isolated Docker smoke is intentionally reserved for the dedicated disposable Linux Lab VM. A preflight attempt on this Windows development host rejected its Docker endpoint before creating any containers or trial projects. Run the smoke on the Lab VM and review its raw observations before considering the full matrix.
-- Bash syntax validation was not run because the available `bash` command points to WSL and no `/bin/bash` runtime is installed.
+## Verified checks
 
-## Repository and CI status
+- 14 unit and integration tests passed locally on Python 3.14.11 with no `ResourceWarning`.
+- Python compilation and `docker compose config --quiet` passed locally.
+- CI run #2 passed on commit `9302f328d6aae6aacdc20a60e7224a9dd07998c2`. Unit tests, Compose validation, four-case isolated CI smoke, and artifact upload all succeeded.
+- CI run #1 also passed on the prior source revision. Its logs showed the HTTP response and Node runtime warnings fixed before run #2.
+- GitHub documents standard hosted runners in public repositories as free. The workflow uses `ubuntu-latest`, so the CI run did not use paid runner minutes. See [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+- CI artifacts contain synthetic smoke observations and are publicly accessible from this public repository. Run #1 uploaded 8,971 bytes and run #2 uploaded 8,865 bytes. Both have 14-day retention and expire on 2027-01-13. These are CI smoke artifacts, not Lab VM or benchmark evidence.
+- The dedicated disposable Linux Lab VM smoke remains pending. CI success does not substitute for that next-stage check.
+- Bash syntax was not checked locally because the available `bash` command points to WSL without an installed `/bin/bash` runtime.
 
-Created the organization repository `tinkerbrief/docker-compose-healthcheck-recovery` with no starter files. Its visibility is now public, verified in GitHub settings. The source commit was made with the configured Git identity.
+## Repository and revisions
 
-The GitHub billing view did not expose an explicit remaining Actions-minute allowance. To honor the Rp0 additional-spending limit, CI was not dispatched. There is no CI result yet.
+Repository `tinkerbrief/docker-compose-healthcheck-recovery` is public. Source commit `9302f328d6aae6aacdc20a60e7224a9dd07998c2` is recorded in the manifest and was confirmed on `origin/main` before this metadata-only handover update.
 
-The initial package source commit is `0ff64b0b5392674a8cd8f6f735d0b3cabe88e62c`, authored with the configured Git identity. Its SHA is recorded in `manifest.json` and was confirmed in `origin/main` using `git ls-remote`. Metadata-only follow-ups are also pushed.
+## Next laboratory stage
 
-## Remaining blockers and next laboratory stage
+1. Run and inspect the isolated smoke on an authorized disposable Linux Lab VM. Preserve raw observations and failures before any matrix.
+2. Reconcile article ownership and ID through the authorized tracker workflow.
+3. Separately approve any AWS preflight, credentials, billing plan, and eventual matrix. No EC2 resources or account changes are assumed.
 
-1. Obtain an explicit Actions quota or remaining-minutes reading before any manual CI dispatch. If that cannot be verified at zero additional cost, leave CI undispatched.
-2. Run the isolated smoke on an authorized disposable Linux Docker host. Inspect and retain raw observations, including failures, before any full matrix.
-3. Reconcile article ownership and ID through the authorized tracker workflow.
-4. Separately approve any AWS preflight, credentials, billing plan, and eventual matrix. No EC2 resources or account changes are assumed.
-
-The full matrix, article, publication, and cloud provisioning remain out of scope.
+The full matrix, article, and publication of experimental results remain out of scope.
