@@ -25,6 +25,9 @@ def dependency_healthy(url):
     try:
         with urllib.request.urlopen(url, timeout=0.5) as response:
             return response.status == 200
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        return False
     except (OSError, urllib.error.URLError):
         return False
 

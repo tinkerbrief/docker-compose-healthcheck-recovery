@@ -9,7 +9,10 @@ def request(url, method="GET"):
         with urllib.request.urlopen(urllib.request.Request(url, method=method), timeout=2) as r:
             return r.status
     except urllib.error.HTTPError as exc:
-        return exc.code
+        try:
+            return exc.code
+        finally:
+            exc.close()
     except (OSError, urllib.error.URLError):
         return 0
 

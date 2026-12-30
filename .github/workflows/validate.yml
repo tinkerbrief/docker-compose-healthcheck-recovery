@@ -8,14 +8,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 -m unittest discover -s tests -v
       - run: docker compose config --quiet
       - name: Isolated Docker smoke
         run: python3 -m lab.run --confirm-isolated-lab --mode smoke
       - name: Preserve observations including failures
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: docker-smoke-observations
           path: results/

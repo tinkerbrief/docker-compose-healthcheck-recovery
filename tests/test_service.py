@@ -3,6 +3,7 @@ import unittest
 import urllib.request
 import urllib.error
 from http.server import ThreadingHTTPServer
+from app.probe import request
 from app.server import State, make_handler
 
 def status(url, method="GET"):
@@ -10,7 +11,10 @@ def status(url, method="GET"):
         with urllib.request.urlopen(urllib.request.Request(url, method=method), timeout=2) as r:
             return r.status
     except urllib.error.HTTPError as e:
-        return e.code
+        try:
+            return e.code
+        finally:
+            e.close()
 
 class ServiceTests(unittest.TestCase):
     def setUp(self):
@@ -36,6 +40,7 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(status(self.public+"/healthz"), 200)
         self.assertEqual(status(self.admin+"/fail", "POST"), 200)
         self.assertEqual(status(self.public+"/work"), 503)
+        self.assertEqual(request(self.public+"/work"), 503)
         self.assertEqual(status(self.admin+"/recover", "POST"), 200)
         self.assertEqual(status(self.public+"/work"), 200)
     def test_no_control_on_service(self):
