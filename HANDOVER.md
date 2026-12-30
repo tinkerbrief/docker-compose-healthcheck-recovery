@@ -1,6 +1,6 @@
 # Pre-lab handover
 
-Scope remains source-code development for O9 and proposed ART-025. No tracker lifecycle change, AWS provisioning, full experimental matrix, article production, or public release is authorized. This is a synthetic reliability study. No cloud or performance outcomes have been captured.
+Scope remains source-code development for O9 and proposed ART-025. The pre-lab source package is authorized for public availability. No tracker lifecycle change, AWS provisioning, full experimental matrix, article production, or publication of experiment results is authorized. This is a synthetic reliability study. No cloud or performance outcomes have been captured.
 
 ## Canonical standards
 
@@ -12,28 +12,27 @@ Reviewed the Compose services, container-local fault controls, bounded recovery 
 
 Found that the independent summary checker accepted a header-only sample CSV as a zero-observation report and had no tests. It now rejects empty rows and missing required columns. Added tests for recomputed counts and observed recovery, empty files, missing columns, non-monotonic timestamps, and missing sample files. Failed or censored observations remain visible rather than receiving fabricated recovery times.
 
-## Verified local checks
+## Verified pre-lab checks
 
 - 14 unit and integration tests passed on Python 3.12.16, including five summary-checker tests.
 - `docker compose -f compose.yaml config --quiet` passed.
 - Python compilation passed on Python 3.12.16.
-- The isolated smoke runner was attempted but stopped in its safety preflight with `unsupported Docker endpoint: npipe:////./pipe/kiri`. `docker version` also reported that the named-pipe path does not exist. No containers or trial projects were launched. This Windows host does not satisfy the README's dedicated disposable Linux-host condition.
+- The isolated Docker smoke is intentionally reserved for the dedicated disposable Linux Lab VM. A preflight attempt on this Windows development host rejected its Docker endpoint before creating any containers or trial projects. Run the smoke on the Lab VM and review its raw observations before considering the full matrix.
 - Bash syntax validation was not run because the available `bash` command points to WSL and no `/bin/bash` runtime is installed.
 
 ## Repository and CI status
 
-Created the private organization repository `tinkerbrief/docker-compose-healthcheck-recovery` with no starter files. Local Git identity is `Wima Alif <37034283+gntrr@users.noreply.github.com>`.
+Created the organization repository `tinkerbrief/docker-compose-healthcheck-recovery` with no starter files. The source commit was made with the configured Git identity.
 
-The organization's GitHub Free billing overview showed `$4.54` consumed usage and `$4.54` discounts, with `$0` billable usage. It did not expose an explicit remaining Actions-minute allowance. To honor the Rp0 additional-spending limit, CI was not dispatched. There is no CI result yet. Do not interpret the billing amounts as a verified remaining minute count.
+The GitHub billing view did not expose an explicit remaining Actions-minute allowance. To honor the Rp0 additional-spending limit, CI was not dispatched. There is no CI result yet.
 
-The initial package source commit is `0ff64b0b5392674a8cd8f6f735d0b3cabe88e62c`, authored with the configured Git identity above. Its SHA is recorded in `manifest.json` and was confirmed in `origin/main` using `git ls-remote`. A metadata-only follow-up is also pushed. The GitHub connector returned 404 when asked to read this private organization repository, so browser visibility and the successful authenticated Git push/remote ref were used for verification.
+The initial package source commit is `0ff64b0b5392674a8cd8f6f735d0b3cabe88e62c`, authored with the configured Git identity. Its SHA is recorded in `manifest.json` and was confirmed in `origin/main` using `git ls-remote`. Metadata-only follow-ups are also pushed.
 
 ## Remaining blockers and next laboratory stage
 
-1. Push the verified local commit to the private repository and confirm its remote SHA.
-2. Obtain an explicit Actions quota or remaining-minutes reading before any manual CI dispatch. If that cannot be verified at zero additional cost, leave CI undispatched.
-3. Run the isolated smoke on an authorized disposable Linux Docker host after the repository commit is verified. Inspect and retain raw observations, including failures, before any full matrix.
-4. Reconcile article ownership and ID through the authorized tracker workflow.
-5. Separately approve any AWS preflight, credentials, billing plan, and eventual matrix. No EC2 resources or account changes are assumed.
+1. Obtain an explicit Actions quota or remaining-minutes reading before any manual CI dispatch. If that cannot be verified at zero additional cost, leave CI undispatched.
+2. Run the isolated smoke on an authorized disposable Linux Docker host. Inspect and retain raw observations, including failures, before any full matrix.
+3. Reconcile article ownership and ID through the authorized tracker workflow.
+4. Separately approve any AWS preflight, credentials, billing plan, and eventual matrix. No EC2 resources or account changes are assumed.
 
 The full matrix, article, publication, and cloud provisioning remain out of scope.
