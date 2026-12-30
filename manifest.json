@@ -15,6 +15,7 @@
     "github_actions_quota": "not verified: billing view did not expose a remaining Actions allowance",
     "github_ci": "not dispatched: remaining Actions quota could not be verified while maintaining Rp0 additional spending",
     "ec2_lab": "pending",
+    "repository_visibility": "verified public in GitHub settings",
     "yaml_syntax": "passed: Docker Compose parser",
     "python_compile": "passed: Python 3.12.16",
     "shell_syntax": "blocked: bash/WSL runtime unavailable",

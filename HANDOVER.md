@@ -22,7 +22,7 @@ Found that the independent summary checker accepted a header-only sample CSV as 
 
 ## Repository and CI status
 
-Created the organization repository `tinkerbrief/docker-compose-healthcheck-recovery` with no starter files. The source commit was made with the configured Git identity.
+Created the organization repository `tinkerbrief/docker-compose-healthcheck-recovery` with no starter files. Its visibility is now public, verified in GitHub settings. The source commit was made with the configured Git identity.
 
 The GitHub billing view did not expose an explicit remaining Actions-minute allowance. To honor the Rp0 additional-spending limit, CI was not dispatched. There is no CI result yet.
 
