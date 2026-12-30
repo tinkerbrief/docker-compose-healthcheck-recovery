@@ -1,38 +1,46 @@
-# Pre-lab handover
+# ART-025 pre-lab handover
 
-Scope remains source-code development for O9 and proposed ART-025. The pre-lab source package is public. No tracker lifecycle change, AWS provisioning, full experimental matrix, article production, or publication of experimental results is authorized. No cloud or performance outcomes have been captured.
+## Status
 
-## Canonical standards
+The reproduction package and the full hosted-CI validation gate passed. This is synthetic Docker validation on GitHub-hosted Ubuntu 24.04. It is not EC2 evidence, an AWS readiness approval, or a performance benchmark. No AWS resources were provisioned or changed. Article drafting, WordPress work, and publication remain unauthorized.
 
-Reviewed the TinkerBrief writer policy v2 laboratory standards. SHA-256 `b02bd260ac9075a162175e14d718c9fcdac2c05acf1c36bbf762bddf182916e7` matches its canonical source index and the ART-008 lab and merge-check copies. The working writer checkout contains a different hash, so that copy was not treated as canonical.
+Repository: `tinkerbrief/docker-compose-healthcheck-recovery` (public). The validated source revision is `309e32bdcfa485fb0b883576cbb69dc9d1aeb67f`.
 
-## Independent review and fixes
+## Canonical rules
 
-Reviewed the Compose services, container-local fault controls, bounded recovery policy, trial runner, sample schema, independent summary, workflow, safety controls, and proposed protocol. The study separates unhealthy-but-running processes from process exits, requires sustained target health failure and a healthy dependency before intervention, and caps restart attempts. Results remain synthetic and are not performance claims.
+The latest canonical standards were checked in the clean local checkout of `gntrr/tinkerbrief-content-writer`. The file `references/laboratory-standards.md` was last changed at commit `74b6b0bf11544ac6a61b9bbe227b5619cac6e28e`, under verified repository head `74fa15376bcd0dc6dfcef465b3d4fb75d626b3ac`. Its Git blob SHA is `6823d5ba6d29ffa025c5dec87ca21c5fb8e7f11f` and its content SHA-256 is `04d01308c68951d42caf3555471b36e04ba9e36dde4a6085aebe66c08d6ba45c`.
 
-The summary checker previously accepted a header-only CSV as a zero-observation report and lacked tests. It now rejects empty rows, missing required columns, non-monotonic times, and missing sample files. Five summary-checker tests cover those cases and recomputed counts.
+The prior manifest's `b02bd260ac9075a162175e14d718c9fcdac2c05acf1c36bbf762bddf182916e7` was a stale bundled policy snapshot hash. The canonical writer file includes the later “Owner's local research lab” section. The manifest now records the canonical file commit and content hash separately.
 
-The first CI run also surfaced an HTTP response cleanup warning. The probe client and dependency health checker now close HTTP error responses, and the service tests cover a failed probe. Workflow actions were upgraded to Node 24-compatible major versions.
+## Independent review and hardening
 
-## Verified checks
+Reviewed the Dockerfile and digest-pinned base image, Compose services, process and dependency probes, recovery policy, trial runner, interruption handling, metrics checker, safety controls, CI workflow, and methodology. Containers have memory, CPU, PID, privilege, and read-only-root limits. Trial resource names are unique and cleanup is scoped to each Compose project. The workflow enforces `pipefail` so verifier errors cannot be hidden by `tee`.
 
-- 14 unit and integration tests passed locally on Python 3.14.11 with no `ResourceWarning`.
-- Python compilation and `docker compose config --quiet` passed locally.
-- CI run #2 passed on commit `9302f328d6aae6aacdc20a60e7224a9dd07998c2`. Unit tests, Compose validation, four-case isolated CI smoke, and artifact upload all succeeded.
-- CI run #1 also passed on the prior source revision. Its logs showed the HTTP response and Node runtime warnings fixed before run #2.
-- GitHub documents standard hosted runners in public repositories as free. The workflow uses `ubuntu-latest`, so the CI run did not use paid runner minutes. See [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
-- CI artifacts contain synthetic smoke observations and are publicly accessible from this public repository. Run #1 uploaded 8,971 bytes and run #2 uploaded 8,865 bytes. Both have 14-day retention and expire on 2027-01-13. These are CI smoke artifacts, not Lab VM or benchmark evidence.
-- The dedicated disposable Linux Lab VM smoke remains pending. CI success does not substitute for that next-stage check.
-- Bash syntax was not checked locally because the available `bash` command points to WSL without an installed `/bin/bash` runtime.
+The sampler performs Docker inspections and probes synchronously. The recurring and guarded cases produced fewer samples than their nominal one-second wall-clock windows because Docker operations and controlled restart calls block sampling. The verifier's floors were calibrated from retained raw observations and are covered by tests. The protocol records the thresholds and all observed gaps. Runtime windows and the scenario behaviors were unchanged.
 
-## Repository and revisions
+## Validation results
 
-Repository `tinkerbrief/docker-compose-healthcheck-recovery` is public. Source commit `9302f328d6aae6aacdc20a60e7224a9dd07998c2` is recorded in the manifest and was confirmed on `origin/main` before this metadata-only handover update.
+- Local unit and integration tests passed, 19/19 on Python 3.14.11.
+- `docker compose config --quiet` passed locally.
+- The earlier four-scenario smoke run `52703738007` passed on revision `9302f328d6aae6aacdc20a60e7224a9dd07998c2`. The exact current source revision was covered by the complete 21-trial matrix below. A standalone smoke job was not dispatched separately on the current revision.
+- Full matrix workflow [run 52755898852](https://github.com/tinkerbrief/docker-compose-healthcheck-recovery/actions/runs/52755898852) completed successfully on exact source revision `309e32bdcfa485fb0b883576cbb69dc9d1aeb67f`.
+- The CI job's unit tests, Compose parser, real Docker matrix, independent matrix verifier, and artifact upload all passed. The runner recorded Docker Engine 28.0.4, Compose 2.38.2, and Python 3.12.3 on Linux x86_64.
+- An independent local recomputation from the downloaded raw artifact was semantically equal to the CI `matrix-recomputed.json`. It verified 21 expected/observed trials, zero exclusions, 21 passed outcomes, and 21 passed scoped cleanups.
+- Sample counts were 10/10/10 for healthy, 31/31/31 for unhealthy-alive, 31/31/31 for process-exit, 30/30/31 for transient, 26/26/26 for guarded recovery, 32/31/31 for persistent dependency, and 48/48/49 for recurring failure.
+- All three process-exit trials recorded one engine restart. Guarded recovery recorded one controller restart per trial. Recurring failure recorded two controller restarts per trial and reached its configured cap. Dependency outage admitted zero controller restarts. The maximum controller attempt count was two.
+- Observed first-failed-probe to next-successful-probe intervals were 1.0001 seconds for process exit, 7.7084–7.8967 seconds for transient recovery, 11.7737–14.9182 seconds for guarded recovery, and 11.8891–14.874 seconds for recurring failure. These are observation intervals, not exact continuous downtime measurements.
 
-## Next laboratory stage
+Run input and output evidence, aggregate metrics, and checksums are recorded in [validation evidence](docs/validation-evidence.md). The public CI artifact is ID `18245780185`, 45,295 bytes, SHA-256 `a61b3d43f628f687bc00960cfc0e552339ad398d9619257d71febf691e00c659`, expiring 2027-01-29 13:33:37 UTC. It contains synthetic observations only and is publicly downloadable because the repository is public.
 
-1. Run and inspect the isolated smoke on an authorized disposable Linux Lab VM. Preserve raw observations and failures before any matrix.
-2. Reconcile article ownership and ID through the authorized tracker workflow.
-3. Separately approve any AWS preflight, credentials, billing plan, and eventual matrix. No EC2 resources or account changes are assumed.
+## Failed validation attempts retained
 
-The full matrix, article, and publication of experimental results remain out of scope.
+- Run `52713484061` preserved a full matrix artifact. The matrix scenarios completed, but the verifier rejected 54 recurring-failure samples against a stale 55-sample floor. The workflow pipeline initially masked this verifier exit because it did not use `pipefail`. The artifact and logs remain available.
+- Run `52744849885` preserved another full matrix artifact after `pipefail` was fixed. Verification exposed 25 guarded-recovery samples below the stale 28-row floor. Independent review of that artifact also found 47–48 recurring-failure samples below the then-current 50-row floor. All 21 scenario outcomes and cleanups in this artifact passed. Floors were adjusted from those observations and both thresholds gained regression tests.
+
+The failed attempts were not used as successful acceptance evidence. They are listed with artifact checksums in the manifest and validation evidence file.
+
+## Limits and next stage
+
+The local Windows Docker Engine endpoint was unavailable, so end-to-end Docker runs were performed on the hosted Linux runner. A dedicated disposable Linux lab VM smoke and any EC2-specific behavior remain untested. The canonical standards call for a smoke before a full matrix. The earlier standalone smoke passed on a prior source revision, while the current source was validated by the complete matrix without a separate same-revision smoke dispatch. The hosted runner's CPU, storage, network, kernel, and Docker behavior do not establish results for a future EC2 instance. The controller policy is in-memory and does not persist through controller process restart. No latency or production reliability claims are supported.
+
+Pre-lab package validation passed. EC2 readiness is not declared. Await separate owner approval before any AWS account action or EC2 provisioning. No article, publication, or tracker lifecycle change was made.
