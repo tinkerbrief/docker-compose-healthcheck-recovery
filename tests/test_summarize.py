@@ -108,7 +108,9 @@ class SummaryTests(unittest.TestCase):
             root = Path(tmp)
             for repeat in range(1, 4):
                 for case in CASES:
-                    self.write_trial(root, repeat, case, 50 if case == "recurring_failure" else 28)
+                    self.write_trial(root, repeat, case,
+                                     42 if case == "recurring_failure" else
+                                     22 if case == "guarded_recovery" else 28)
             report = validate_matrix(root)
             self.assertEqual(report["observed_trials"], 21)
 
@@ -119,8 +121,32 @@ class SummaryTests(unittest.TestCase):
             for repeat in range(1, 4):
                 for case in CASES:
                     if (repeat, case) != (3, "recurring_failure"):
-                        self.write_trial(root, repeat, case, 50 if case == "recurring_failure" else 28)
+                        self.write_trial(root, repeat, case,
+                                         42 if case == "recurring_failure" else
+                                         22 if case == "guarded_recovery" else 28)
             with self.assertRaisesRegex(ValueError, "matrix coverage mismatch"):
+                validate_matrix(root)
+
+    def test_matrix_rejects_insufficient_action_case_samples(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for repeat in range(1, 4):
+                for case in CASES:
+                    samples = (21 if case == "guarded_recovery" else
+                               41 if case == "recurring_failure" else 28)
+                    self.write_trial(root, repeat, case, samples)
+            with self.assertRaisesRegex(ValueError, "insufficient samples for 01-guarded_recovery: 21 < 22"):
+                validate_matrix(root)
+
+    def test_matrix_rejects_insufficient_recurring_failure_samples(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for repeat in range(1, 4):
+                for case in CASES:
+                    samples = (22 if case == "guarded_recovery" else
+                               41 if case == "recurring_failure" else 28)
+                    self.write_trial(root, repeat, case, samples)
+            with self.assertRaisesRegex(ValueError, "insufficient samples for 01-recurring_failure: 41 < 42"):
                 validate_matrix(root)
 
     def test_matrix_rejects_failed_cleanup(self):
@@ -128,7 +154,9 @@ class SummaryTests(unittest.TestCase):
             root = Path(tmp)
             for repeat in range(1, 4):
                 for case in CASES:
-                    self.write_trial(root, repeat, case, 50 if case == "recurring_failure" else 28,
+                    self.write_trial(root, repeat, case,
+                                     42 if case == "recurring_failure" else
+                                     22 if case == "guarded_recovery" else 28,
                                      cleanup="failed" if (repeat, case) == (1, "healthy") else "passed")
             with self.assertRaisesRegex(ValueError, "did not pass or clean up"):
                 validate_matrix(root)
