@@ -1,23 +1,41 @@
 name: Pre-lab validation
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Validation scope
+        type: choice
+        options:
+          - smoke
+          - matrix
+        default: smoke
+        required: true
 permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - run: python3 -m unittest discover -s tests -v
       - run: docker compose config --quiet
       - name: Isolated Docker smoke
+        if: inputs.mode == 'smoke'
         run: python3 -m lab.run --confirm-isolated-lab --mode smoke
+      - name: Full isolated 21-trial matrix
+        if: inputs.mode == 'matrix'
+        run: python3 -m lab.run --confirm-isolated-lab --mode matrix
+      - name: Independently verify matrix metrics and coverage
+        if: inputs.mode == 'matrix'
+        run: |
+          run_dir="$(find results -maxdepth 1 -type d -name 'run-*' | sort | tail -n 1)"
+          python3 -m lab.summarize --matrix "$run_dir" | tee "$run_dir/matrix-recomputed.json"
       - name: Preserve observations including failures
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: docker-smoke-observations
+          name: docker-${{ inputs.mode }}-observations
           path: results/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 30

@@ -1,6 +1,7 @@
 services:
   dependency:
     build: .
+    platform: linux/amd64
     restart: "no"
     healthcheck:
       test: ["CMD", "python", "-m", "app.probe", "health"]
@@ -10,11 +11,13 @@ services:
       start_period: 3s
     mem_limit: 128m
     cpus: 0.5
+    pids_limit: 64
     security_opt: ["no-new-privileges:true"]
     cap_drop: ["ALL"]
     read_only: true
   target:
     build: .
+    platform: linux/amd64
     environment:
       DEPENDENCY_URL: http://dependency:8000/healthz
     depends_on:
@@ -31,6 +34,7 @@ services:
       start_period: 3s
     mem_limit: 128m
     cpus: 0.5
+    pids_limit: 64
     security_opt: ["no-new-privileges:true"]
     cap_drop: ["ALL"]
     read_only: true

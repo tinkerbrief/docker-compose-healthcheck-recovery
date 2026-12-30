@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -37,7 +38,11 @@ def local_docker():
     endpoint = json.loads(value)
     if endpoint not in ("unix:///var/run/docker.sock", "npipe:////./pipe/docker_engine"):
         raise RuntimeError(f"unsupported Docker endpoint: {endpoint}")
-    cmd(["docker", "info", "--format", "{{.ServerVersion}}"])
+    info = cmd(["docker", "info", "--format", "{{.ServerVersion}}|{{.OSType}}|{{.Architecture}}|{{.MemTotal}}|{{.NCPU}}"])
+    parts = info.stdout.strip().split("|")
+    if len(parts) != 5 or parts[1] != "linux" or parts[2] != "x86_64":
+        raise RuntimeError(f"expected Linux x86_64 Docker Engine, got {info.stdout.strip()!r}")
+    return parts
 
 class Lab:
     def __init__(self, project, directory):
@@ -88,6 +93,12 @@ class Lab:
 
     def cleanup(self):
         return self.compose("down", "--remove-orphans", timeout=60, check=False)
+
+    def remaining_resources(self):
+        containers = self.compose("ps", "-a", "-q", check=False).stdout.strip()
+        networks = cmd(["docker", "network", "ls", "--filter",
+                        f"label=com.docker.compose.project={self.project}", "-q"], check=False).stdout.strip()
+        return containers, networks
 
 def run_case(case, repeat, root):
     project = "tb025-" + uuid.uuid4().hex[:12]
@@ -178,8 +189,10 @@ def run_case(case, repeat, root):
             result["log_error"] = str(exc)
         try:
             cleaned = lab.cleanup()
-            remaining = lab.compose("ps", "-a", "-q", check=False)
-            result["cleanup"] = "passed" if cleaned.returncode == 0 and remaining.returncode == 0 and not remaining.stdout.strip() else "failed"
+            remaining_containers, remaining_networks = lab.remaining_resources()
+            result["cleanup"] = "passed" if cleaned.returncode == 0 and not remaining_containers and not remaining_networks else "failed"
+            result["remaining_containers"] = remaining_containers.splitlines() if remaining_containers else []
+            result["remaining_networks"] = remaining_networks.splitlines() if remaining_networks else []
         except Exception as exc:
             result["cleanup"] = "failed"
             result["cleanup_error"] = str(exc)
@@ -195,22 +208,33 @@ def main():
     parser.add_argument("--mode", choices=["smoke", "matrix"], default="smoke")
     parser.add_argument("--output", default="results")
     args = parser.parse_args()
-    local_docker()
+    def preserve_on_signal(signum, _frame):
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        raise InterruptedError(f"received signal {signum}; preserving trial evidence")
+    signal.signal(signal.SIGINT, preserve_on_signal)
+    signal.signal(signal.SIGTERM, preserve_on_signal)
+    docker_info = local_docker()
     out = Path(args.output) / ("run-" + dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8])
     out.mkdir(parents=True)
+    cases = ("healthy", "unhealthy_alive", "process_exit", "guarded_recovery") if args.mode == "smoke" else CASES
+    repeats = 1 if args.mode == "smoke" else 3
+    order = [list(cases if repeat % 2 else tuple(reversed(cases))) for repeat in range(1, repeats + 1)]
     revision = cmd(["git", "rev-parse", "HEAD"], check=False)
     dirty = cmd(["git", "status", "--porcelain"], check=False)
     metadata = {"started_utc": now(), "mode": args.mode, "revision": revision.stdout.strip() if not revision.returncode else None,
                 "worktree_dirty": bool(dirty.stdout.strip()) if not dirty.returncode else None,
-                "os": platform.platform(), "cpu_count": os.cpu_count(),
-                "docker": cmd(["docker", "version", "--format", "{{.Server.Version}}"]).stdout.strip(),
-                "compose": cmd(["docker", "compose", "version", "--short"]).stdout.strip()}
+                "os": platform.platform(), "python": platform.python_version(), "cpu_count": os.cpu_count(),
+                "docker": docker_info[0], "docker_os": docker_info[1], "docker_architecture": docker_info[2],
+                "docker_memory_bytes": int(docker_info[3]), "docker_cpu_count": int(docker_info[4]),
+                "compose": cmd(["docker", "compose", "version", "--short"]).stdout.strip(),
+                "github_run_id": os.getenv("GITHUB_RUN_ID"), "github_run_attempt": os.getenv("GITHUB_RUN_ATTEMPT"),
+                "runner_name": os.getenv("RUNNER_NAME"), "trial_plan": order,
+                "sampling_interval_s": 1, "resource_limits": {"memory": "128m", "cpus": 0.5, "pids": 64}}
     (out/"environment.json").write_text(json.dumps(metadata, indent=2)+"\n")
     results = []
-    cases = ("healthy", "unhealthy_alive", "process_exit", "guarded_recovery") if args.mode == "smoke" else CASES
-    repeats = 1 if args.mode == "smoke" else 3
     for repeat in range(1, repeats+1):
-        for case in (cases if repeat % 2 else tuple(reversed(cases))):
+        for case in order[repeat - 1]:
             print(f"{repeat}: {case}", flush=True)
             result = run_case(case, repeat, out)
             results.append(result)
