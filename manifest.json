@@ -14,11 +14,12 @@
     "docker_smoke": "blocked: host Docker daemon unavailable; endpoint npipe:////./pipe/kiri",
     "github_actions_quota": "not verified: billing showed $4.54 consumed and $4.54 discounted but no remaining Actions allowance",
     "github_ci": "not dispatched: remaining Actions quota could not be verified while maintaining Rp0 additional spending",
+    "github_private_api_read": "connector returned 404 for private repository; remote verified with Git and browser",
     "ec2_lab": "pending",
     "yaml_syntax": "passed: Docker Compose parser",
     "python_compile": "passed: Python 3.12.16",
     "shell_syntax": "blocked: bash/WSL runtime unavailable",
-    "git_push": "pending: initial package commit 0ff64b0b5392674a8cd8f6f735d0b3cabe88e62c"
+    "git_push": "passed: source commit 0ff64b0b5392674a8cd8f6f735d0b3cabe88e62c is present on origin/main"
   },
   "public_release": "not_authorized",
   "aws_provisioning": "not_authorized",

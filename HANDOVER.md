@@ -17,7 +17,7 @@ Found that the independent summary checker accepted a header-only sample CSV as 
 - 14 unit and integration tests passed on Python 3.12.16, including five summary-checker tests.
 - `docker compose -f compose.yaml config --quiet` passed.
 - Python compilation passed on Python 3.12.16.
-- Docker Compose smoke was not run. The host is Windows, the available Docker endpoint is `npipe:////./pipe/kiri`, and no Docker daemon was available. This also does not satisfy the README's dedicated disposable Linux-host condition.
+- The isolated smoke runner was attempted but stopped in its safety preflight with `unsupported Docker endpoint: npipe:////./pipe/kiri`. `docker version` also reported that the named-pipe path does not exist. No containers or trial projects were launched. This Windows host does not satisfy the README's dedicated disposable Linux-host condition.
 - Bash syntax validation was not run because the available `bash` command points to WSL and no `/bin/bash` runtime is installed.
 
 ## Repository and CI status
@@ -26,7 +26,7 @@ Created the private organization repository `tinkerbrief/docker-compose-healthch
 
 The organization's GitHub Free billing overview showed `$4.54` consumed usage and `$4.54` discounts, with `$0` billable usage. It did not expose an explicit remaining Actions-minute allowance. To honor the Rp0 additional-spending limit, CI was not dispatched. There is no CI result yet. Do not interpret the billing amounts as a verified remaining minute count.
 
-The initial package source commit is `0ff64b0b5392674a8cd8f6f735d0b3cabe88e62c`, authored with the configured Git identity above. Its SHA is recorded in `manifest.json`. Push and verify this commit on the remote before treating the package as repository-ready. A later metadata-only commit may update check statuses without changing the reviewed source commit. Do not claim a push until the remote branch and SHA are confirmed.
+The initial package source commit is `0ff64b0b5392674a8cd8f6f735d0b3cabe88e62c`, authored with the configured Git identity above. Its SHA is recorded in `manifest.json` and was confirmed in `origin/main` using `git ls-remote`. A metadata-only follow-up is also pushed. The GitHub connector returned 404 when asked to read this private organization repository, so browser visibility and the successful authenticated Git push/remote ref were used for verification.
 
 ## Remaining blockers and next laboratory stage
 
