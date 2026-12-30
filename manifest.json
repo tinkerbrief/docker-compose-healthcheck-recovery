@@ -17,17 +17,19 @@
     "previous_manifest_sha256": "b02bd260ac9075a162175e14d718c9fcdac2c05acf1c36bbf762bddf182916e7",
     "reconciliation": "The previous value came from a stale bundled policy snapshot. The canonical writer file at the recorded commit has the file SHA-256 above and includes the Owner's local research lab section."
   },
-  "validated_source_revision": "309e32bdcfa485fb0b883576cbb69dc9d1aeb67f",
+  "validated_source_revision": "ec09c2775bf273af3e517a86ec042ebb8cf4cd08",
   "checks": {
-    "host_unit_tests": "passed: 19 tests locally on Python 3.14.11",
+    "host_unit_tests": "passed: 24 tests locally on Python 3.14.11; CI unit-test step passed on the validated source revision",
     "docker_compose_config": "passed: docker compose config --quiet",
+    "cleanup_verification_regression": "passed: nonzero docker compose ps or docker network ls status now raises and marks the trial cleanup failed instead of treating empty stdout as no remaining resources",
+    "process_interruption_regression": "passed: SIGINT during a trial preserves samples, logs, cleanup and failed result; SIGTERM during finalization is deferred until cleanup and result writing complete, then exits nonzero",
     "docker_smoke": "passed: prior four-scenario CI smoke run 52703738007 on revision 9302f328d6aae6aacdc20a60e7224a9dd07998c2; exact current source revision was subsequently covered by the successful full 21-trial matrix",
     "github_actions_quota": "verified: standard ubuntu-24.04 hosted runner on a public repository is eligible at Rp0; no larger runner or AWS resource was used",
     "github_matrix": {
       "status": "passed",
-      "run_id": 52755898852,
-      "url": "https://github.com/tinkerbrief/docker-compose-healthcheck-recovery/actions/runs/52755898852",
-      "head_sha": "309e32bdcfa485fb0b883576cbb69dc9d1aeb67f",
+      "run_id": 52779544939,
+      "url": "https://github.com/tinkerbrief/docker-compose-healthcheck-recovery/actions/runs/52779544939",
+      "head_sha": "ec09c2775bf273af3e517a86ec042ebb8cf4cd08",
       "runner": "GitHub-hosted ubuntu-24.04 x86_64",
       "docker_engine": "28.0.4",
       "docker_compose": "2.38.2",
@@ -45,35 +47,35 @@
       "excluded_trials": 0,
       "trial_outcomes_passed": 21,
       "trial_cleanups_passed": 21,
-      "probe_observations": 624,
-      "successful_probes": 286,
-      "failed_or_unavailable_probes": 338,
+      "probe_observations": 663,
+      "successful_probes": 309,
+      "failed_or_unavailable_probes": 354,
       "controller_restart_actions": 9,
       "maximum_controller_attempts_in_any_trial": 2,
       "sample_counts_by_case": {
         "healthy": [10, 10, 10],
-        "unhealthy_alive": [31, 31, 31],
-        "process_exit": [31, 31, 31],
-        "transient": [30, 30, 31],
-        "guarded_recovery": [26, 26, 26],
-        "persistent_dependency": [32, 31, 31],
-        "recurring_failure": [48, 48, 49]
+        "unhealthy_alive": [33, 33, 33],
+        "process_exit": [33, 32, 33],
+        "transient": [33, 32, 32],
+        "guarded_recovery": [28, 28, 28],
+        "persistent_dependency": [33, 33, 33],
+        "recurring_failure": [52, 52, 52]
       },
       "expected_restart_behavior": "healthy, unhealthy_alive, transient and persistent_dependency had zero controller restart actions; process_exit recovered with one engine restart per trial; guarded_recovery had one controller restart per trial; recurring_failure had two controller restarts per trial and reached the cap"
     },
     "github_ci_artifact": {
-      "artifact_id": 18245780185,
+      "artifact_id": 18255292569,
       "name": "docker-matrix-observations",
-      "size_bytes": 45295,
-      "sha256": "a61b3d43f628f687bc00960cfc0e552339ad398d9619257d71febf691e00c659",
-      "created_at": "2026-12-30T13:33:37Z",
-      "expires_at": "2027-01-29T13:33:37Z",
+      "size_bytes": 45679,
+      "sha256": "ea19e82dd71a9308cb0af69e29dabf150644b926dde86a399aedd945df8bcdc3",
+      "created_at": "2026-12-30T15:49:38Z",
+      "expires_at": "2027-01-29T15:49:37Z",
       "access": "public synthetic CI evidence in the public repository"
     },
     "artifact_file_checksums": {
-      "environment.json": "ba040ad43d88185cfb63567f2a9b4b6ee20d3520d9b70da25ef0657350fade2e",
-      "matrix-recomputed.json": "2d50f477a2bc261d1d50c2693b9c6c65866382d13c1a5d2e4eeac11107317926",
-      "summary.json": "2ed4a1cf64d87e7a96d6dbc6d83c70a2e87c8cf4be32195f1232dc0cd18a010e"
+      "environment.json": "1b6eef0badce796487c062863c61c90e3b6edf17071c2fde0dc5c3969e789b6f",
+      "matrix-recomputed.json": "8d87443a0f4f47d68ed01ad9688e0a977ec334b53143f3e778b5efbcf0536fa7",
+      "summary.json": "ad277c49ab430955a7ea00817d2195efb26e0544a30229cf657e3d4caf1ed5d4"
     },
     "failed_runs_preserved": [
       {

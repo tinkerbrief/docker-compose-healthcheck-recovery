@@ -4,12 +4,13 @@ Canonical rules were synchronized from `gntrr/tinkerbrief-content-writer` head `
 
 ## Successful run
 
-- GitHub Actions run: [52755898852](https://github.com/tinkerbrief/docker-compose-healthcheck-recovery/actions/runs/52755898852)
+- GitHub Actions run: [52779544939](https://github.com/tinkerbrief/docker-compose-healthcheck-recovery/actions/runs/52779544939)
 - Mode: manual full matrix on `ubuntu-24.04`
-- Exact source revision: `309e32bdcfa485fb0b883576cbb69dc9d1aeb67f`
-- Recorded environment: Linux x86_64, Docker Engine 28.0.4, Compose 2.38.2, Python 3.12.3, four vCPUs, 16,759,267,328 bytes Docker-reported memory
+- Exact source revision: `ec09c2775bf273af3e517a86ec042ebb8cf4cd08`
+- Recorded environment: Linux x86_64, Docker Engine 28.0.4, Compose 2.38.2, Python 3.12.3, four vCPUs, 16,760,320,000 bytes Docker-reported memory
 - CI job: unit tests passed, `docker compose config --quiet` passed, all 21 Docker trials passed, independent matrix verifier passed, artifact upload passed
-- Local tests on the same source: 19/19 passed on Python 3.14.11. Local Compose configuration validation passed.
+- Local tests on the same source: 24/24 passed on Python 3.14.11. Local Compose configuration validation and Python compilation passed.
+- Five runner regressions verify nonzero container/network inspection fails cleanup, the cleanup failure marks a trial failed, SIGINT during a trial preserves evidence, and SIGTERM during finalization is deferred until evidence and cleanup complete.
 - The earlier standalone four-scenario smoke run `52703738007` passed on source revision `9302f328d6aae6aacdc20a60e7224a9dd07998c2`. The current source revision was covered by the full matrix below, without a separate same-revision smoke workflow dispatch.
 
 ## Recomputed matrix
@@ -19,28 +20,28 @@ The raw artifact was downloaded and recomputed locally with `python -m lab.summa
 | Scenario | Trial sample counts | Successful work probes | Failed or unavailable probes | Controller restarts | Maximum controller attempts |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Healthy | 10, 10, 10 | 30 | 0 | 0 | 0 |
-| Unhealthy while running | 31, 31, 31 | 0 | 93 | 0 | 0 |
-| Internal process exit | 31, 31, 31 | 90 | 3 | 0 | 0 |
-| Transient failure | 30, 30, 31 | 70 | 21 | 0 | 0 |
-| Guarded recovery | 26, 26, 26 | 54 | 24 | 3 | 1 |
-| Persistent dependency outage | 32, 31, 31 | 0 | 94 | 0 | 0 |
-| Recurring target failure | 48, 48, 49 | 42 | 103 | 6 | 2 |
-| **Total** | **624** | **286** | **338** | **9** | **2** |
+| Unhealthy while running | 33, 33, 33 | 0 | 99 | 0 | 0 |
+| Internal process exit | 33, 32, 33 | 95 | 3 | 0 | 0 |
+| Transient failure | 33, 32, 32 | 79 | 18 | 0 | 0 |
+| Guarded recovery | 28, 28, 28 | 63 | 21 | 3 | 1 |
+| Persistent dependency outage | 33, 33, 33 | 0 | 99 | 0 | 0 |
+| Recurring target failure | 52, 52, 52 | 42 | 114 | 6 | 2 |
+| **Total** | **663** | **309** | **354** | **9** | **2** |
 
 The process-exit scenario had one engine restart per repetition. Guarded recovery had one controller restart per repetition. Recurring failure had two controller restarts per repetition and reached the cap. The dependency outage suppressed all controller restarts. All cleanup checks passed.
 
-The observed first-failed-probe to next-successful-probe intervals were 1.0001 seconds in each process-exit repetition, 7.7084–7.8967 seconds for transient recovery, 11.7737–14.9182 seconds for guarded recovery, and 11.8891–14.874 seconds for recurring failure. These figures are differences between observations. They do not claim exact continuous downtime. Scenarios designed to remain failed did not have a next successful probe.
+The observed first-failed-probe to next-successful-probe intervals were 1.0000–1.0001 seconds for process exit, 4.4029–7.3728 seconds for transient recovery, 11.2342–13.8939 seconds for guarded recovery, and 12.3856–14.4718 seconds for recurring failure. These figures are differences between observations. They do not claim exact continuous downtime. Scenarios designed to remain failed did not have a next successful probe.
 
 ## Artifact checksums
 
-Successful artifact ID `18245780185`, file name `docker-matrix-observations`, size 45,295 bytes, created 2026-12-30 13:33:37 UTC, expiry 2027-01-29 13:33:37 UTC.
+Successful artifact ID `18255292569`, file name `docker-matrix-observations`, size 45,679 bytes, created 2026-12-30 15:49:38 UTC, expiry 2027-01-29 15:49:37 UTC.
 
 | Evidence item | SHA-256 |
 | --- | --- |
-| Downloaded artifact ZIP | `a61b3d43f628f687bc00960cfc0e552339ad398d9619257d71febf691e00c659` |
-| `environment.json` | `ba040ad43d88185cfb63567f2a9b4b6ee20d3520d9b70da25ef0657350fade2e` |
-| `matrix-recomputed.json` | `2d50f477a2bc261d1d50c2693b9c6c65866382d13c1a5d2e4eeac11107317926` |
-| `summary.json` | `2ed4a1cf64d87e7a96d6dbc6d83c70a2e87c8cf4be32195f1232dc0cd18a010e` |
+| Downloaded artifact ZIP | `ea19e82dd71a9308cb0af69e29dabf150644b926dde86a399aedd945df8bcdc3` |
+| `environment.json` | `1b6eef0badce796487c062863c61c90e3b6edf17071c2fde0dc5c3969e789b6f` |
+| `matrix-recomputed.json` | `8d87443a0f4f47d68ed01ad9688e0a977ec334b53143f3e778b5efbcf0536fa7` |
+| `summary.json` | `ad277c49ab430955a7ea00817d2195efb26e0544a30229cf657e3d4caf1ed5d4` |
 
 Because the repository is public, the artifact is also public. It contains synthetic lab observations, not production or customer data. Standard GitHub-hosted runners for public repositories are free under GitHub's [Actions billing rules](https://docs.github.com/en/billing/concepts/product-billing/github-actions). The workflow used a standard `ubuntu-24.04` runner and no AWS services.
 
