@@ -1,0 +1,26 @@
+{
+  "opportunity": "O9",
+  "proposed_article_id": "ART-025",
+  "stage": "pre_lab_development",
+  "repository": "tinkerbrief/docker-compose-healthcheck-recovery",
+  "visibility_proposed": "private",
+  "canonical_rules_revision": "sha256:b02bd260ac9075a162175e14d718c9fcdac2c05acf1c36bbf762bddf182916e7",
+  "canonical_rules_source": "audits/policy-v2-bundles/writer/references/laboratory-standards.md",
+  "revision": null,
+  "checks": {
+    "host_unit_tests": "passed: 14 tests on Python 3.12.16",
+    "summary_checker_tests": "passed: 5 tests on Python 3.12.16",
+    "docker_compose_config": "passed: docker compose config --quiet",
+    "docker_smoke": "blocked: host Docker daemon unavailable; endpoint npipe:////./pipe/kiri",
+    "github_actions_quota": "not verified: billing showed $4.54 consumed and $4.54 discounted but no remaining Actions allowance",
+    "github_ci": "not dispatched: remaining Actions quota could not be verified while maintaining Rp0 additional spending",
+    "ec2_lab": "pending",
+    "yaml_syntax": "passed: Docker Compose parser",
+    "python_compile": "passed: Python 3.12.16",
+    "shell_syntax": "blocked: bash/WSL runtime unavailable",
+    "git_push": "pending"
+  },
+  "public_release": "not_authorized",
+  "aws_provisioning": "not_authorized",
+  "article_production": "not_authorized"
+}

@@ -1,0 +1,225 @@
+"""Bounded isolated Compose experiment. Refuses non-local Docker endpoints."""
+import argparse
+import csv
+import datetime as dt
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import subprocess
+import sys
+import time
+import uuid
+from lab.policy import Policy
+
+ROOT = Path(__file__).resolve().parents[1]
+CASES = ("healthy", "unhealthy_alive", "process_exit", "transient",
+         "guarded_recovery", "persistent_dependency", "recurring_failure")
+FIELDS = ["case", "repeat", "elapsed_s", "sample_s", "health", "running",
+          "dependency", "engine_restart_count", "started_at", "work_status",
+          "action", "controller_attempts"]
+
+def now():
+    return dt.datetime.now(dt.timezone.utc).isoformat()
+
+def cmd(arguments, timeout=30, check=True):
+    p = subprocess.run(arguments, cwd=ROOT, text=True, capture_output=True,
+                       timeout=timeout)
+    if check and p.returncode:
+        raise RuntimeError(f"{arguments[0]} command failed ({p.returncode}): {p.stderr[-1500:]}")
+    return p
+
+def local_docker():
+    if os.getenv("DOCKER_HOST") or os.getenv("DOCKER_CONTEXT"):
+        raise RuntimeError("unset DOCKER_HOST and DOCKER_CONTEXT; use a dedicated local daemon")
+    value = cmd(["docker", "context", "inspect", "--format", "{{json .Endpoints.docker.Host}}"]).stdout
+    endpoint = json.loads(value)
+    if endpoint not in ("unix:///var/run/docker.sock", "npipe:////./pipe/docker_engine"):
+        raise RuntimeError(f"unsupported Docker endpoint: {endpoint}")
+    cmd(["docker", "info", "--format", "{{.ServerVersion}}"])
+
+class Lab:
+    def __init__(self, project, directory):
+        if not re.fullmatch(r"tb025-[a-z0-9-]+", project):
+            raise ValueError("invalid isolated project")
+        self.project, self.directory = project, directory
+        self.base = ["docker", "compose", "-p", project, "-f", str(ROOT / "compose.yaml")]
+
+    def compose(self, *args, **kwargs):
+        return cmd(self.base + list(args), **kwargs)
+
+    def inspect(self, service):
+        cid = self.compose("ps", "-a", "-q", service).stdout.strip()
+        if not re.fullmatch(r"[0-9a-f]{12,64}", cid):
+            raise RuntimeError("expected exactly one lab container")
+        data = json.loads(cmd(["docker", "inspect", cid]).stdout)[0]
+        labels = data["Config"]["Labels"]
+        if (labels.get("com.docker.compose.project") != self.project
+                or labels.get("com.docker.compose.service") != service):
+            raise RuntimeError("container/project identity mismatch")
+        if service == "target" and labels.get("io.tinkerbrief.lab.recovery") != "true":
+            raise RuntimeError("target missing opt-in label")
+        state = data["State"]
+        return {"health": state.get("Health", {}).get("Status", "unknown"),
+                "running": state["Running"], "count": data["RestartCount"],
+                "started_at": state["StartedAt"], "image_id": data["Image"]}
+
+    def probe(self, service, action):
+        p = self.compose("exec", "-T", service, "python", "-m", "app.probe", action,
+                         check=False, timeout=8)
+        try:
+            status = json.loads(p.stdout.strip())["status"]
+        except (ValueError, KeyError):
+            if action not in ("health", "work"):
+                raise RuntimeError(f"fault action failed: {action}")
+            return 0
+        if action not in ("health", "work") and (p.returncode or status not in (200, 202)):
+            raise RuntimeError(f"fault action failed: {action} ({status})")
+        return status
+
+    def wait_health(self, service, desired, timeout=40):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if self.inspect(service)["health"] == desired:
+                return
+            time.sleep(0.5)
+        raise TimeoutError(f"{service} did not reach {desired}")
+
+    def cleanup(self):
+        return self.compose("down", "--remove-orphans", timeout=60, check=False)
+
+def run_case(case, repeat, root):
+    project = "tb025-" + uuid.uuid4().hex[:12]
+    directory = root / f"{repeat:02d}-{case}"
+    directory.mkdir()
+    lab = Lab(project, directory)
+    result = {"case": case, "repeat": repeat, "status": "failed", "project": project,
+              "started_utc": now(), "cleanup": "pending"}
+    policy = Policy()
+    rows = []
+    try:
+        lab.compose("up", "-d", "--build", "--wait", "--wait-timeout", "60", timeout=240)
+        initial = lab.inspect("target")
+        result["initial"] = initial
+        result["dependency_initial"] = lab.inspect("dependency")
+        if lab.probe("target", "work") != 200:
+            raise RuntimeError("functional baseline failed")
+        # Let the restart policy's successful-start interval elapse.
+        time.sleep(11)
+        start = time.monotonic()
+        if case in ("unhealthy_alive", "transient", "guarded_recovery", "recurring_failure"):
+            lab.probe("target", "fail")
+        elif case == "process_exit":
+            lab.probe("target", "exit")
+        elif case == "persistent_dependency":
+            lab.probe("dependency", "fail")
+        transient_recovered = False
+        ever_unhealthy = False
+        duration = 65 if case == "recurring_failure" else (34 if case != "healthy" else 10)
+        reinjected_after = 0
+        guarded = case in ("transient", "guarded_recovery", "persistent_dependency", "recurring_failure")
+        while time.monotonic() - start < duration:
+            sample_start = time.monotonic()
+            target = lab.inspect("target")
+            dep = lab.inspect("dependency")
+            status = lab.probe("target", "work") if target["running"] else 0
+            elapsed = sample_start - start
+            action = "observe"
+            if target["health"] == "unhealthy":
+                ever_unhealthy = True
+            if case == "transient" and ever_unhealthy and not transient_recovered:
+                lab.probe("target", "recover")
+                transient_recovered = True
+                policy.consecutive = 0
+                action = "inject_recovery"
+            elif case == "recurring_failure" and target["health"] == "healthy" and policy.attempts > reinjected_after:
+                lab.probe("target", "fail")
+                reinjected_after = policy.attempts
+                action = "reinject_recurring_failure"
+            elif guarded:
+                action = policy.observe(elapsed, target["health"], dep["health"], target["running"])
+                if action == "restart":
+                    # Recheck identity/opt-in immediately before calling Compose.
+                    lab.inspect("target")
+                    lab.compose("restart", "--timeout", "5", "target", timeout=20)
+            row = [case, repeat, round(elapsed, 4), round(time.monotonic()-sample_start, 4),
+                   target["health"], target["running"], dep["health"], target["count"],
+                   target["started_at"], status, action, policy.attempts]
+            rows.append(dict(zip(FIELDS, row)))
+            time.sleep(max(0, 1 - (time.monotonic()-sample_start)))
+        final = lab.inspect("target")
+        result["final"] = final
+        observed_restart = final["started_at"] != initial["started_at"]
+        work_ok = lab.probe("target", "work") == 200
+        expected = {
+            "healthy": not observed_restart and work_ok and not ever_unhealthy,
+            "unhealthy_alive": ever_unhealthy and not observed_restart and final["running"] and not work_ok,
+            "process_exit": observed_restart and final["count"] > initial["count"] and work_ok,
+            "transient": ever_unhealthy and transient_recovered and work_ok and policy.attempts == 0,
+            "guarded_recovery": ever_unhealthy and observed_restart and work_ok and policy.attempts == 1,
+            "persistent_dependency": ever_unhealthy and not observed_restart and not work_ok and policy.attempts == 0,
+            "recurring_failure": ever_unhealthy and observed_restart and not work_ok and policy.attempts == 2 and any(r["action"] == "cap" for r in rows),
+        }[case]
+        result.update(status="passed" if expected else "failed", observed_restart=observed_restart,
+                      end_work_healthy=work_ok, ever_unhealthy=ever_unhealthy,
+                      controller_attempts=policy.attempts, sample_count=len(rows))
+    except Exception as exc:
+        result["error"] = str(exc)
+    finally:
+        with (directory / "samples.csv").open("w", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=FIELDS)
+            writer.writeheader()
+            writer.writerows(rows)
+        try:
+            logs = lab.compose("logs", "--no-color", timeout=20, check=False)
+            (directory / "compose.log").write_text(logs.stdout + logs.stderr)
+        except Exception as exc:
+            result["log_error"] = str(exc)
+        try:
+            cleaned = lab.cleanup()
+            remaining = lab.compose("ps", "-a", "-q", check=False)
+            result["cleanup"] = "passed" if cleaned.returncode == 0 and remaining.returncode == 0 and not remaining.stdout.strip() else "failed"
+        except Exception as exc:
+            result["cleanup"] = "failed"
+            result["cleanup_error"] = str(exc)
+        if result["cleanup"] != "passed":
+            result["status"] = "failed"
+        result["ended_utc"] = now()
+        (directory / "result.json").write_text(json.dumps(result, indent=2)+"\n")
+    return result
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--confirm-isolated-lab", action="store_true", required=True)
+    parser.add_argument("--mode", choices=["smoke", "matrix"], default="smoke")
+    parser.add_argument("--output", default="results")
+    args = parser.parse_args()
+    local_docker()
+    out = Path(args.output) / ("run-" + dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8])
+    out.mkdir(parents=True)
+    revision = cmd(["git", "rev-parse", "HEAD"], check=False)
+    dirty = cmd(["git", "status", "--porcelain"], check=False)
+    metadata = {"started_utc": now(), "mode": args.mode, "revision": revision.stdout.strip() if not revision.returncode else None,
+                "worktree_dirty": bool(dirty.stdout.strip()) if not dirty.returncode else None,
+                "os": platform.platform(), "cpu_count": os.cpu_count(),
+                "docker": cmd(["docker", "version", "--format", "{{.Server.Version}}"]).stdout.strip(),
+                "compose": cmd(["docker", "compose", "version", "--short"]).stdout.strip()}
+    (out/"environment.json").write_text(json.dumps(metadata, indent=2)+"\n")
+    results = []
+    cases = ("healthy", "unhealthy_alive", "process_exit", "guarded_recovery") if args.mode == "smoke" else CASES
+    repeats = 1 if args.mode == "smoke" else 3
+    for repeat in range(1, repeats+1):
+        for case in (cases if repeat % 2 else tuple(reversed(cases))):
+            print(f"{repeat}: {case}", flush=True)
+            result = run_case(case, repeat, out)
+            results.append(result)
+            (out/"summary.json").write_text(json.dumps(results, indent=2)+"\n")
+            if result["status"] != "passed":
+                print(f"FAILED: {out}; inspect result before continuing", file=sys.stderr)
+                return 1
+    print(f"Raw observations saved in {out}")
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
