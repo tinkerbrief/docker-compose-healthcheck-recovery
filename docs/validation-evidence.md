@@ -1,5 +1,7 @@
 # ART-025 pre-lab validation evidence
 
+Canonical rules were synchronized from `gntrr/tinkerbrief-content-writer` head `1f31111c5991dde1426d1f8d90c0b87e61ffb7a8`. The laboratory standards file remains SHA-256 `04d01308c68951d42caf3555471b36e04ba9e36dde4a6085aebe66c08d6ba45c`. Cross-harness commit rules were added at that head.
+
 ## Successful run
 
 - GitHub Actions run: [52755898852](https://github.com/tinkerbrief/docker-compose-healthcheck-recovery/actions/runs/52755898852)

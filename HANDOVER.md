@@ -8,7 +8,7 @@ Repository: `tinkerbrief/docker-compose-healthcheck-recovery` (public). The vali
 
 ## Canonical rules
 
-The latest canonical standards were checked in the clean local checkout of `gntrr/tinkerbrief-content-writer`. The file `references/laboratory-standards.md` was last changed at commit `74b6b0bf11544ac6a61b9bbe227b5619cac6e28e`, under verified repository head `74fa15376bcd0dc6dfcef465b3d4fb75d626b3ac`. Its Git blob SHA is `6823d5ba6d29ffa025c5dec87ca21c5fb8e7f11f` and its content SHA-256 is `04d01308c68951d42caf3555471b36e04ba9e36dde4a6085aebe66c08d6ba45c`.
+The latest canonical rules were checked in the clean local checkout of `gntrr/tinkerbrief-content-writer`, head `1f31111c5991dde1426d1f8d90c0b87e61ffb7a8`. The file `references/laboratory-standards.md` was last changed at commit `74b6b0bf11544ac6a61b9bbe227b5619cac6e28e`. Its Git blob SHA is `6823d5ba6d29ffa025c5dec87ca21c5fb8e7f11f` and its content SHA-256 is `04d01308c68951d42caf3555471b36e04ba9e36dde4a6085aebe66c08d6ba45c`. The new cross-harness commit conventions are in `references/git-conventions.md`, added at canonical commit `1f31111c5991dde1426d1f8d90c0b87e61ffb7a8` with SHA-256 `388af8a2d21633b338e52a6df0a3dbd3fe084adb71737253ead56921263596d6`.
 
 The prior manifest's `b02bd260ac9075a162175e14d718c9fcdac2c05acf1c36bbf762bddf182916e7` was a stale bundled policy snapshot hash. The canonical writer file includes the later “Owner's local research lab” section. The manifest now records the canonical file commit and content hash separately.
 

@@ -8,9 +8,12 @@
     "repository": "gntrr/tinkerbrief-content-writer",
     "path": "references/laboratory-standards.md",
     "file_commit_sha": "74b6b0bf11544ac6a61b9bbe227b5619cac6e28e",
-    "verified_repository_head": "74fa15376bcd0dc6dfcef465b3d4fb75d626b3ac",
+    "verified_repository_head": "1f31111c5991dde1426d1f8d90c0b87e61ffb7a8",
     "file_blob_sha": "6823d5ba6d29ffa025c5dec87ca21c5fb8e7f11f",
     "file_sha256": "04d01308c68951d42caf3555471b36e04ba9e36dde4a6085aebe66c08d6ba45c",
+    "commit_conventions_path": "references/git-conventions.md",
+    "commit_conventions_commit_sha": "1f31111c5991dde1426d1f8d90c0b87e61ffb7a8",
+    "commit_conventions_sha256": "388af8a2d21633b338e52a6df0a3dbd3fe084adb71737253ead56921263596d6",
     "previous_manifest_sha256": "b02bd260ac9075a162175e14d718c9fcdac2c05acf1c36bbf762bddf182916e7",
     "reconciliation": "The previous value came from a stale bundled policy snapshot. The canonical writer file at the recorded commit has the file SHA-256 above and includes the Owner's local research lab section."
   },
