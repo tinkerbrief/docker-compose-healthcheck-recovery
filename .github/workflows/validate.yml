@@ -29,6 +29,7 @@ jobs:
       - name: Independently verify matrix metrics and coverage
         if: inputs.mode == 'matrix'
         run: |
+          set -o pipefail
           run_dir="$(find results -maxdepth 1 -type d -name 'run-*' | sort | tail -n 1)"
           python3 -m lab.summarize --matrix "$run_dir" | tee "$run_dir/matrix-recomputed.json"
       - name: Preserve observations including failures

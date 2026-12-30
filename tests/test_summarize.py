@@ -108,7 +108,7 @@ class SummaryTests(unittest.TestCase):
             root = Path(tmp)
             for repeat in range(1, 4):
                 for case in CASES:
-                    self.write_trial(root, repeat, case, 55 if case == "recurring_failure" else 28)
+                    self.write_trial(root, repeat, case, 50 if case == "recurring_failure" else 28)
             report = validate_matrix(root)
             self.assertEqual(report["observed_trials"], 21)
 
@@ -119,7 +119,7 @@ class SummaryTests(unittest.TestCase):
             for repeat in range(1, 4):
                 for case in CASES:
                     if (repeat, case) != (3, "recurring_failure"):
-                        self.write_trial(root, repeat, case, 55 if case == "recurring_failure" else 28)
+                        self.write_trial(root, repeat, case, 50 if case == "recurring_failure" else 28)
             with self.assertRaisesRegex(ValueError, "matrix coverage mismatch"):
                 validate_matrix(root)
 
@@ -128,7 +128,7 @@ class SummaryTests(unittest.TestCase):
             root = Path(tmp)
             for repeat in range(1, 4):
                 for case in CASES:
-                    self.write_trial(root, repeat, case, 55 if case == "recurring_failure" else 28,
+                    self.write_trial(root, repeat, case, 50 if case == "recurring_failure" else 28,
                                      cleanup="failed" if (repeat, case) == (1, "healthy") else "passed")
             with self.assertRaisesRegex(ValueError, "did not pass or clean up"):
                 validate_matrix(root)
