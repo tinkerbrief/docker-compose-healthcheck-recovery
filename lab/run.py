@@ -21,6 +21,50 @@ FIELDS = ["case", "repeat", "elapsed_s", "sample_s", "health", "running",
           "dependency", "engine_restart_count", "started_at", "work_status",
           "action", "controller_attempts"]
 
+
+class InterruptController:
+    """Capture a stop request and defer later signals during evidence finalization."""
+    def __init__(self):
+        self.pending_signal = None
+        self.signal_phase = None
+        self.finalizing = False
+        self.phase = "between_trials"
+
+    def begin_trial(self):
+        if self.pending_signal is not None:
+            raise InterruptedError(f"received signal {self.pending_signal}; stopping before next trial")
+        self.phase = "trial"
+        self.finalizing = False
+
+    def begin_finalization(self):
+        self.phase = "finalization"
+        self.finalizing = True
+
+    def finish_trial(self):
+        if self.pending_signal is None:
+            self.phase = "between_trials"
+            self.finalizing = False
+
+    def handle(self, signum, _frame):
+        if self.pending_signal is None:
+            self.pending_signal = signum
+            self.signal_phase = self.phase
+        if self.finalizing:
+            return
+        self.begin_finalization()
+        raise InterruptedError(f"received signal {signum}; preserving trial evidence")
+
+    def mark_interrupted(self, result):
+        if self.pending_signal is None:
+            return
+        try:
+            name = signal.Signals(self.pending_signal).name
+        except ValueError:
+            name = str(self.pending_signal)
+        result["status"] = "failed"
+        result["interruption"] = {"signal": name, "phase": self.signal_phase}
+
+
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat()
 
@@ -95,12 +139,27 @@ class Lab:
         return self.compose("down", "--remove-orphans", timeout=60, check=False)
 
     def remaining_resources(self):
-        containers = self.compose("ps", "-a", "-q", check=False).stdout.strip()
-        networks = cmd(["docker", "network", "ls", "--filter",
-                        f"label=com.docker.compose.project={self.project}", "-q"], check=False).stdout.strip()
-        return containers, networks
+        containers_result = self.compose("ps", "-a", "-q", check=False)
+        if containers_result.returncode:
+            detail = containers_result.stderr.strip() or "no stderr output"
+            raise RuntimeError(
+                f"docker compose ps cleanup verification failed "
+                f"({containers_result.returncode}): {detail[-1000:]}"
+            )
+        networks_result = cmd(["docker", "network", "ls", "--filter",
+                               f"label=com.docker.compose.project={self.project}", "-q"], check=False)
+        if networks_result.returncode:
+            detail = networks_result.stderr.strip() or "no stderr output"
+            raise RuntimeError(
+                f"docker network ls cleanup verification failed "
+                f"({networks_result.returncode}): {detail[-1000:]}"
+            )
+        return containers_result.stdout.strip(), networks_result.stdout.strip()
 
-def run_case(case, repeat, root):
+
+def run_case(case, repeat, root, interruptions=None):
+    interruptions = interruptions or InterruptController()
+    interruptions.begin_trial()
     project = "tb025-" + uuid.uuid4().hex[:12]
     directory = root / f"{repeat:02d}-{case}"
     directory.mkdir()
@@ -175,13 +234,20 @@ def run_case(case, repeat, root):
         result.update(status="passed" if expected else "failed", observed_restart=observed_restart,
                       end_work_healthy=work_ok, ever_unhealthy=ever_unhealthy,
                       controller_attempts=policy.attempts, sample_count=len(rows))
+        interruptions.begin_finalization()
     except Exception as exc:
         result["error"] = str(exc)
+        interruptions.begin_finalization()
     finally:
-        with (directory / "samples.csv").open("w", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=FIELDS)
-            writer.writeheader()
-            writer.writerows(rows)
+        interruptions.begin_finalization()
+        try:
+            with (directory / "samples.csv").open("w", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=FIELDS)
+                writer.writeheader()
+                writer.writerows(rows)
+        except Exception as exc:
+            result["samples_write_error"] = str(exc)
+            result["status"] = "failed"
         try:
             logs = lab.compose("logs", "--no-color", timeout=20, check=False)
             (directory / "compose.log").write_text(logs.stdout + logs.stderr)
@@ -198,22 +264,16 @@ def run_case(case, repeat, root):
             result["cleanup_error"] = str(exc)
         if result["cleanup"] != "passed":
             result["status"] = "failed"
+        interruptions.mark_interrupted(result)
         result["ended_utc"] = now()
-        (directory / "result.json").write_text(json.dumps(result, indent=2)+"\n")
+        try:
+            (directory / "result.json").write_text(json.dumps(result, indent=2)+"\n")
+        except Exception as exc:
+            result["result_write_error"] = str(exc)
+            result["status"] = "failed"
     return result
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--confirm-isolated-lab", action="store_true", required=True)
-    parser.add_argument("--mode", choices=["smoke", "matrix"], default="smoke")
-    parser.add_argument("--output", default="results")
-    args = parser.parse_args()
-    def preserve_on_signal(signum, _frame):
-        signal.signal(signal.SIGINT, signal.SIG_IGN)
-        signal.signal(signal.SIGTERM, signal.SIG_IGN)
-        raise InterruptedError(f"received signal {signum}; preserving trial evidence")
-    signal.signal(signal.SIGINT, preserve_on_signal)
-    signal.signal(signal.SIGTERM, preserve_on_signal)
+def _run_experiment(args, interruptions):
     docker_info = local_docker()
     out = Path(args.output) / ("run-" + dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8])
     out.mkdir(parents=True)
@@ -236,14 +296,38 @@ def main():
     for repeat in range(1, repeats+1):
         for case in order[repeat - 1]:
             print(f"{repeat}: {case}", flush=True)
-            result = run_case(case, repeat, out)
+            result = run_case(case, repeat, out, interruptions)
+            interruptions.mark_interrupted(result)
+            trial_path = out / f"{repeat:02d}-{case}" / "result.json"
+            if result.get("interruption"):
+                trial_path.write_text(json.dumps(result, indent=2)+"\n")
             results.append(result)
             (out/"summary.json").write_text(json.dumps(results, indent=2)+"\n")
+            if interruptions.pending_signal is not None:
+                return 128 + int(interruptions.pending_signal)
             if result["status"] != "passed":
                 print(f"FAILED: {out}; inspect result before continuing", file=sys.stderr)
                 return 1
+            interruptions.finish_trial()
     print(f"Raw observations saved in {out}")
     return 0
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--confirm-isolated-lab", action="store_true", required=True)
+    parser.add_argument("--mode", choices=["smoke", "matrix"], default="smoke")
+    parser.add_argument("--output", default="results")
+    args = parser.parse_args()
+    interruptions = InterruptController()
+    signal.signal(signal.SIGINT, interruptions.handle)
+    signal.signal(signal.SIGTERM, interruptions.handle)
+    try:
+        return _run_experiment(args, interruptions)
+    except InterruptedError as exc:
+        print(str(exc), file=sys.stderr)
+        return 128 + int(interruptions.pending_signal or signal.SIGINT)
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
