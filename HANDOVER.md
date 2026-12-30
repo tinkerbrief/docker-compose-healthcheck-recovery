@@ -26,7 +26,7 @@ Created the private organization repository `tinkerbrief/docker-compose-healthch
 
 The organization's GitHub Free billing overview showed `$4.54` consumed usage and `$4.54` discounts, with `$0` billable usage. It did not expose an explicit remaining Actions-minute allowance. To honor the Rp0 additional-spending limit, CI was not dispatched. There is no CI result yet. Do not interpret the billing amounts as a verified remaining minute count.
 
-Record the package source commit SHA in `manifest.json` after the initial local commit. After push, verify that commit on GitHub and update the manifest and this handover if later verification produces a distinct reviewed source revision. Do not claim a push until the remote branch and SHA are confirmed.
+The initial package source commit is `0ff64b0b5392674a8cd8f6f735d0b3cabe88e62c`, authored with the configured Git identity above. Its SHA is recorded in `manifest.json`. Push and verify this commit on the remote before treating the package as repository-ready. A later metadata-only commit may update check statuses without changing the reviewed source commit. Do not claim a push until the remote branch and SHA are confirmed.
 
 ## Remaining blockers and next laboratory stage
 
