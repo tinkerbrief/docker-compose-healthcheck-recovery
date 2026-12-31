@@ -2,6 +2,7 @@
 import argparse
 import csv
 import datetime as dt
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,8 @@ import signal
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 import uuid
 from lab.policy import Policy
 
@@ -109,21 +112,45 @@ class Lab:
             raise RuntimeError("container/project identity mismatch")
         if service == "target" and labels.get("io.tinkerbrief.lab.recovery") != "true":
             raise RuntimeError("target missing opt-in label")
+        network_name = f"{self.project}_default"
+        network = data.get("NetworkSettings", {}).get("Networks", {}).get(network_name)
+        if not network:
+            raise RuntimeError(f"container missing isolated project network {network_name}")
+        try:
+            address = ipaddress.ip_address(network.get("IPAddress", ""))
+        except ValueError as exc:
+            raise RuntimeError(f"container has invalid IPv4 address on {network_name}") from exc
+        if address.version != 4:
+            raise RuntimeError(f"container has no IPv4 address on {network_name}")
         state = data["State"]
         return {"health": state.get("Health", {}).get("Status", "unknown"),
                 "running": state["Running"], "count": data["RestartCount"],
-                "started_at": state["StartedAt"], "image_id": data["Image"]}
+                "started_at": state["StartedAt"], "image_id": data["Image"],
+                "ip_address": str(address)}
 
-    def probe(self, service, action):
+    def probe(self, service, action, ip_address=None):
+        if action in ("health", "work"):
+            if ip_address is None:
+                ip_address = self.inspect(service)["ip_address"]
+            path = "healthz" if action == "health" else "work"
+            request = urllib.request.Request(f"http://{ip_address}:8000/{path}")
+            try:
+                with urllib.request.urlopen(request, timeout=2) as response:
+                    return response.status
+            except urllib.error.HTTPError as exc:
+                try:
+                    return exc.code
+                finally:
+                    exc.close()
+            except (OSError, urllib.error.URLError):
+                return 0
         p = self.compose("exec", "-T", service, "python", "-m", "app.probe", action,
                          check=False, timeout=8)
         try:
             status = json.loads(p.stdout.strip())["status"]
         except (ValueError, KeyError):
-            if action not in ("health", "work"):
-                raise RuntimeError(f"fault action failed: {action}")
-            return 0
-        if action not in ("health", "work") and (p.returncode or status not in (200, 202)):
+            raise RuntimeError(f"fault action failed: {action}")
+        if p.returncode or status not in (200, 202):
             raise RuntimeError(f"fault action failed: {action} ({status})")
         return status
 
@@ -173,7 +200,7 @@ def run_case(case, repeat, root, interruptions=None):
         initial = lab.inspect("target")
         result["initial"] = initial
         result["dependency_initial"] = lab.inspect("dependency")
-        if lab.probe("target", "work") != 200:
+        if lab.probe("target", "work", initial["ip_address"]) != 200:
             raise RuntimeError("functional baseline failed")
         # Let the restart policy's successful-start interval elapse.
         time.sleep(11)
@@ -193,7 +220,7 @@ def run_case(case, repeat, root, interruptions=None):
             sample_start = time.monotonic()
             target = lab.inspect("target")
             dep = lab.inspect("dependency")
-            status = lab.probe("target", "work") if target["running"] else 0
+            status = lab.probe("target", "work", target["ip_address"]) if target["running"] else 0
             elapsed = sample_start - start
             action = "observe"
             if target["health"] == "unhealthy":
@@ -221,7 +248,7 @@ def run_case(case, repeat, root, interruptions=None):
         final = lab.inspect("target")
         result["final"] = final
         observed_restart = final["started_at"] != initial["started_at"]
-        work_ok = lab.probe("target", "work") == 200
+        work_ok = lab.probe("target", "work", final["ip_address"]) == 200
         expected = {
             "healthy": not observed_restart and work_ok and not ever_unhealthy,
             "unhealthy_alive": ever_unhealthy and not observed_restart and final["running"] and not work_ok,
