@@ -17,28 +17,26 @@
     "previous_manifest_sha256": "b02bd260ac9075a162175e14d718c9fcdac2c05acf1c36bbf762bddf182916e7",
     "reconciliation": "The previous value came from a stale bundled policy snapshot. The canonical writer file at the recorded commit has the file SHA-256 above and includes the Owner's local research lab section."
   },
-  "validated_source_revision": "ec09c2775bf273af3e517a86ec042ebb8cf4cd08",
+  "validated_source_revision": "764e77832fb538d4ab18c6289e6a2f4fbea109ad",
   "checks": {
-    "host_unit_tests": "passed: 24 tests locally on Python 3.14.11; CI unit-test step passed on the validated source revision",
-    "docker_compose_config": "passed: docker compose config --quiet",
+    "host_unit_tests": "passed: 31 unit and integration tests on Python 3.12.3 in the existing Ubuntu 24.04 EC2 lab VM; the same 31 tests passed in current-source GitHub Actions run 52950421734",
+    "docker_compose_config": "passed: docker compose config --quiet on the existing Ubuntu 24.04 EC2 lab VM and on GitHub-hosted ubuntu-24.04",
     "cleanup_verification_regression": "passed: nonzero docker compose ps or docker network ls status now raises and marks the trial cleanup failed instead of treating empty stdout as no remaining resources",
     "process_interruption_regression": "passed: SIGINT during a trial preserves samples, logs, cleanup and failed result; SIGTERM during finalization is deferred until cleanup and result writing complete, then exits nonzero",
-    "docker_smoke": "passed: prior four-scenario CI smoke run 52703738007 on revision 9302f328d6aae6aacdc20a60e7224a9dd07998c2; exact current source revision was subsequently covered by the successful full 21-trial matrix",
-    "github_actions_quota": "verified: standard ubuntu-24.04 hosted runner on a public repository is eligible at Rp0; no larger runner or AWS resource was used",
+    "docker_smoke": "passed on current source 764e77832fb538d4ab18c6289e6a2f4fbea109ad: healthy, unhealthy_alive, process_exit, and guarded_recovery, 4/4 cleanups",
+    "github_actions_quota": "verified: public repository on standard GitHub-hosted ubuntu-24.04 uses free runner usage; no larger runner used",
     "github_matrix": {
       "status": "passed",
-      "run_id": 52779544939,
-      "url": "https://github.com/tinkerbrief/docker-compose-healthcheck-recovery/actions/runs/52779544939",
-      "head_sha": "ec09c2775bf273af3e517a86ec042ebb8cf4cd08",
+      "run_id": 52950421734,
+      "url": "https://github.com/tinkerbrief/docker-compose-healthcheck-recovery/actions/runs/52950421734",
+      "head_sha": "764e77832fb538d4ab18c6289e6a2f4fbea109ad",
       "runner": "GitHub-hosted ubuntu-24.04 x86_64",
-      "docker_engine": "28.0.4",
-      "docker_compose": "2.38.2",
-      "python": "3.12.3",
-      "unit_tests": "passed",
+      "unit_tests": "passed: 31/31",
       "compose_config": "passed",
-      "full_21_trial_matrix": "passed",
+      "full_21_trial_matrix": "passed: 21/21",
       "independent_metrics_and_coverage_verifier": "passed",
-      "artifact_upload": "passed"
+      "artifact_upload": "passed",
+      "duration": "27m 52s"
     },
     "independent_matrix_recompute": {
       "status": "passed",
@@ -53,29 +51,52 @@
       "controller_restart_actions": 9,
       "maximum_controller_attempts_in_any_trial": 2,
       "sample_counts_by_case": {
-        "healthy": [10, 10, 10],
-        "unhealthy_alive": [33, 33, 33],
-        "process_exit": [33, 32, 33],
-        "transient": [33, 32, 32],
-        "guarded_recovery": [28, 28, 28],
-        "persistent_dependency": [33, 33, 33],
-        "recurring_failure": [52, 52, 52]
+        "healthy": [
+          10,
+          10,
+          10
+        ],
+        "unhealthy_alive": [
+          33,
+          33,
+          33
+        ],
+        "process_exit": [
+          33,
+          32,
+          33
+        ],
+        "transient": [
+          33,
+          32,
+          32
+        ],
+        "guarded_recovery": [
+          28,
+          28,
+          28
+        ],
+        "persistent_dependency": [
+          33,
+          33,
+          33
+        ],
+        "recurring_failure": [
+          52,
+          52,
+          52
+        ]
       },
       "expected_restart_behavior": "healthy, unhealthy_alive, transient and persistent_dependency had zero controller restart actions; process_exit recovered with one engine restart per trial; guarded_recovery had one controller restart per trial; recurring_failure had two controller restarts per trial and reached the cap"
     },
     "github_ci_artifact": {
-      "artifact_id": 18255292569,
+      "artifact_id": 18325047707,
       "name": "docker-matrix-observations",
-      "size_bytes": 45679,
-      "sha256": "ea19e82dd71a9308cb0af69e29dabf150644b926dde86a399aedd945df8bcdc3",
-      "created_at": "2026-12-30T15:49:38Z",
-      "expires_at": "2027-01-29T15:49:37Z",
+      "size_bytes": 46876,
+      "sha256": "a4d42fb06203608f879997d9ccee41e7581c705db75551fd668593a384fbb454",
+      "created_at": "2026-12-31T11:12:50Z",
+      "expires_at": "2027-01-30T11:12:49Z",
       "access": "public synthetic CI evidence in the public repository"
-    },
-    "artifact_file_checksums": {
-      "environment.json": "1b6eef0badce796487c062863c61c90e3b6edf17071c2fde0dc5c3969e789b6f",
-      "matrix-recomputed.json": "8d87443a0f4f47d68ed01ad9688e0a977ec334b53143f3e778b5efbcf0536fa7",
-      "summary.json": "ad277c49ab430955a7ea00817d2195efb26e0544a30229cf657e3d4caf1ed5d4"
     },
     "failed_runs_preserved": [
       {
@@ -93,19 +114,61 @@
         "cause": "After pipefail was added, verification correctly failed at guarded_recovery with 25 samples below 28. Independent audit of the retained artifact also showed 47-48 recurring_failure samples below 50. All scenario outcomes and scoped cleanups passed."
       }
     ],
-    "windows_local_docker_e2e": "not run: local Windows Docker Engine endpoint was unavailable; real Docker end-to-end validation was completed on the isolated GitHub-hosted Linux runner",
-    "dedicated_lab_vm_smoke": "pending separate authorized disposable VM session",
-    "ec2_readiness": "not declared; hosted CI evidence does not validate a future EC2 guest or authorize provisioning",
-    "aws_provisioning": "not_authorized",
-    "article_production": "not_authorized"
+    "windows_local_docker_e2e": "not run: local Windows Docker Engine endpoint unavailable; real Docker validation completed on the existing EC2 VM and GitHub-hosted Ubuntu 24.04",
+    "dedicated_lab_vm_smoke": "passed on existing Ubuntu 24.04 t3.xlarge lab VM using latest source 764e77832fb538d4ab18c6289e6a2f4fbea109ad",
+    "ec2_readiness": "passed for ART-025 lab validation; latest source has exact-source hosted 21-trial matrix and EC2 smoke, EC2 full matrix on preceding experiment source; not a production reliability or AWS production-readiness claim",
+    "aws_provisioning": "no new instance or EBS volume provisioned; existing lab VM used and stopped after validation",
+    "article_production": "not performed",
+    "source_metadata_regressions": "passed: safe-directory revision capture and fail-closed behavior when source revision is unavailable; included in 31/31 unit and integration tests",
+    "ec2_full_matrix": {
+      "status": "passed",
+      "source_revision": "e5881484afc3a42806c63ddc75269155eab950a2",
+      "source_revision_preflight": "passed before launch",
+      "run_directory": "results/run-20261231T084709Z-5777e9b3",
+      "expected_trials": 21,
+      "observed_trials": 21,
+      "excluded_trials": 0,
+      "trial_outcomes_passed": 21,
+      "trial_cleanups_passed": 21,
+      "observations": 663,
+      "successful_probes": 292,
+      "failed_or_unavailable_probes": 371,
+      "controller_restart_actions": 9,
+      "process_exit_engine_restarts": "one per trial",
+      "guarded_recovery_controller_restarts": "one per trial",
+      "recurring_failure_controller_restarts": "two per trial, configured cap reached in every trial",
+      "dependency_outage_controller_restarts": 0,
+      "archive": "evidence/ec2/art025-ec2-matrix-e5881484.tar.gz",
+      "archive_sha256": "c6c450fa2495b1ab99e082ac630a098ed3b08b2456bf121a56cce012de5e1cd3",
+      "raw_environment_git_metadata": "revision and worktree_dirty are null; raw evidence preserved and not rewritten"
+    },
+    "ec2_current_source_smoke": {
+      "status": "passed",
+      "source_revision": "764e77832fb538d4ab18c6289e6a2f4fbea109ad",
+      "run_directory": "results/run-20261231T101646Z-691fb4ca",
+      "scenarios_passed": 4,
+      "cleanup_checks_passed": 4,
+      "environment_revision_recorded": "764e77832fb538d4ab18c6289e6a2f4fbea109ad",
+      "worktree_dirty": false,
+      "archive": "evidence/ec2/art025-ec2-smoke-764e778.tar.gz",
+      "archive_sha256": "e6fe26befd825284765da8f1bf93b26b0ac70ac983f23d23c541b599da74b01a"
+    },
+    "ec2_lab_cleanup": "passed: instance i-0a3b4b6ec77214aca stopped; temporary operator-only TCP/22 rule sgr-0e164999a237108f0 revoked; EBS retained; no experiment containers or labeled networks remained after validation",
+    "previous_ci_artifact_file_checksums": {
+      "environment.json": "1b6eef0badce796487c062863c61c90e3b6edf17071c2fde0dc5c3969e789b6f",
+      "matrix-recomputed.json": "8d87443a0f4f47d68ed01ad9688e0a977ec334b53143f3e778b5efbcf0536fa7",
+      "summary.json": "ad277c49ab430955a7ea00817d2195efb26e0544a30229cf657e3d4caf1ed5d4"
+    }
   },
-  "prelab_gate": "hosted CI matrix and independent evidence validation passed",
-  "ec2_stage": "awaiting separate owner approval",
+  "prelab_gate": "passed: exact-current-source GitHub Actions 21-trial matrix and independent verifier; 31/31 tests; Compose validation; EC2 full matrix, latest-source EC2 smoke, and 4/4 cleanup checks",
+  "ec2_stage": "lab_validation_complete_existing_vm_stopped",
   "limitations": [
-    "Synthetic Docker behavior on a GitHub-hosted Ubuntu 24.04 runner is not an EC2 experiment or performance benchmark.",
-    "The dedicated disposable Linux lab VM was not tested in this stage.",
+    "These are controlled synthetic Docker experiments, not production reliability or performance measurements.",
+    "The EC2 full matrix used e5881484afc3a42806c63ddc75269155eab950a2. Current source 764e77832fb538d4ab18c6289e6a2f4fbea109ad adds only source metadata collection and regression tests. The latest source passed a full hosted CI matrix and an EC2 smoke.",
+    "The EC2 full-matrix raw environment.json has null Git metadata because SSM ran as root against an ubuntu-owned checkout. The preflight verified the source revision and the raw evidence is preserved as recorded.",
     "Recovery controller state is in memory and is not durable across controller process restarts.",
-    "The transient scenario injects deterministic recovery after observing unhealthy state and does not model arbitrary natural failures.",
-    "The matrix sample floors account for observed blocking gaps from sequential Docker inspect, exec and restart calls; raw sample gaps remain in the artifact."
-  ]
+    "The transient scenario is deterministic and does not model arbitrary natural failures.",
+    "The instance is stopped, but attached EBS storage remains and may continue to incur existing storage charges."
+  ],
+  "current_source_revision": "764e77832fb538d4ab18c6289e6a2f4fbea109ad"
 }

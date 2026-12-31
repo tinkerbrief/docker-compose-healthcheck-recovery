@@ -53,3 +53,44 @@ Because the repository is public, the artifact is also public. It contains synth
 | [52744849885](https://github.com/tinkerbrief/docker-compose-healthcheck-recovery/actions/runs/52744849885) | The verifier correctly rejected 25 guarded-recovery samples below 28. Independent review also found 47–48 recurring-failure samples below 50. All trial outcomes and cleanup records passed. | Artifact `18240925264`, SHA-256 `e32919629d78288544547d004df5c2b92807046fd200803accae7e71ab89698a` |
 
 The minimum sample floors were updated from these retained raw observations. Regression tests cover both action-heavy thresholds. The successful run above is the acceptance evidence. Hosted CI validates this package only. It does not substitute for a dedicated lab VM or future EC2 evidence.
+
+## Existing EC2 lab validation
+
+The existing Ubuntu 24.04 lab VM was used for real Docker validation. No EC2 instance or EBS volume was created for this work. The instance was a four-vCPU `t3.xlarge` in `ap-southeast-1`. Its Docker runtime reported four CPUs, Docker Engine 29.1.3, Compose 2.40.3, and Python 3.12.3. Each experiment service retained the protocol limits of 128 MiB, 0.5 CPU, and 64 PIDs.
+
+### Full EC2 matrix
+
+- Run directory: `results/run-20261231T084709Z-5777e9b3`.
+- The SSM preflight required exact source revision `e5881484afc3a42806c63ddc75269155eab950a2` before starting the matrix.
+- Independent recomputation passed with 21/21 trials, zero exclusions, 21/21 passed outcomes, and 21/21 passed cleanups.
+- The matrix produced 663 observations, 292 successful work probes, and 371 failed or unavailable probes.
+- Controller restart actions totaled 9. Guarded recovery produced 3 actions, one per trial. Recurring failure produced 6 actions, two per trial, and reached the configured cap in each trial. Dependency outage suppressed all restart actions.
+- Each process-exit trial ended with one Docker engine restart. The three isolated trials had independent restart counters.
+- The archive in `evidence/ec2/art025-ec2-matrix-e5881484.tar.gz` has SHA-256 `c6c450fa2495b1ab99e082ac630a098ed3b08b2456bf121a56cce012de5e1cd3`.
+
+| Scenario | Sample counts by repeat | Successful probes | Failed or unavailable probes | Controller restarts |
+| --- | ---: | ---: | ---: | ---: |
+| Healthy | 10, 10, 10 | 30 | 0 | 0 |
+| Unhealthy while running | 33, 31, 32 | 0 | 96 | 0 |
+| Internal process exit | 33, 31, 33 | 93 | 4 | 0 |
+| Transient failure | 33, 31, 32 | 78 | 18 | 0 |
+| Guarded recovery | 28, 27, 28 | 54 | 29 | 3 |
+| Persistent dependency outage | 34, 33, 34 | 0 | 101 | 0 |
+| Recurring target failure | 54, 53, 53 | 37 | 123 | 6 |
+| **Total** | **663** | **292** | **371** | **9** |
+
+The observed first-failed-probe to next-successful-probe intervals were 2.0003–2.3934 seconds for process exit, 4.7170–7.3731 seconds for transient recovery, 14.0510–15.4083 seconds for guarded recovery, and 13.9126–14.9801 seconds for recurring failure. These are differences between observations. They are not continuous-downtime measurements. Cases designed to remain failed had no subsequent successful probe.
+
+The matrix archive preserves `environment.json` with `revision: null` and `worktree_dirty: null`. The preflight verified the source revision before invocation, and no source code changed during the matrix. This metadata gap was not silently rewritten. Source metadata collection was fixed in `764e77832fb538d4ab18c6289e6a2f4fbea109ad` and covered by regression tests.
+
+### Current source revision smoke
+
+On `764e77832fb538d4ab18c6289e6a2f4fbea109ad`, 31/31 unit and integration tests passed, Compose validation passed, and the four-scenario EC2 smoke passed with 4/4 cleanup checks. Its environment record correctly contains the source SHA and `worktree_dirty: false`. The archive `evidence/ec2/art025-ec2-smoke-764e778.tar.gz` has SHA-256 `e6fe26befd825284765da8f1bf93b26b0ac70ac983f23d23c541b599da74b01a`.
+
+### Hosted CI on the current source
+
+The final source revision `764e77832fb538d4ab18c6289e6a2f4fbea109ad` passed GitHub Actions run [52950421734](https://github.com/tinkerbrief/docker-compose-healthcheck-recovery/actions/runs/52950421734). The job used standard hosted `ubuntu-24.04`. Its 31 unit/integration tests, Compose configuration check, full 21-trial matrix, independent metrics and coverage verifier, and artifact upload all passed. The run lasted 27m 52s.
+
+The uploaded artifact is ID `18325047707`, name `docker-matrix-observations`, size 46,876 bytes, SHA-256 `a4d42fb06203608f879997d9ccee41e7581c705db75551fd668593a384fbb454`, expiring 2027-01-30 11:12:49 UTC. The run checked out the exact source SHA above.
+
+After validation, the VM was stopped and the temporary operator-only TCP/22 rule was revoked. The EBS volume and its contents were retained. GitHub-hosted standard Ubuntu runners on this public repository are free under the [GitHub Actions billing rules](https://docs.github.com/en/billing/concepts/product-billing/github-actions). AWS charges can still apply for elapsed instance and attached-volume usage. No new instance or volume was provisioned.
