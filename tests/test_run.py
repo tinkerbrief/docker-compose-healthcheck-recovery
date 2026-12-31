@@ -53,6 +53,22 @@ class FakeLab:
 
 
 class RunCleanupAndSignalTests(unittest.TestCase):
+    def test_source_metadata_uses_explicit_safe_directory(self):
+        revision = subprocess.CompletedProcess([], 0, stdout="e5881484" + "a" * 32, stderr="")
+        clean = subprocess.CompletedProcess([], 0, stdout="", stderr="")
+        with patch.object(run, "cmd", side_effect=[revision, clean]) as command:
+            self.assertEqual(run.source_metadata(), ("e5881484" + "a" * 32, False))
+        self.assertEqual(command.call_args_list[0].args[0][0:3],
+                         ["git", "-c", f"safe.directory={run.ROOT}"])
+        self.assertEqual(command.call_args_list[1].args[0][0:3],
+                         ["git", "-c", f"safe.directory={run.ROOT}"])
+
+    def test_source_metadata_fails_closed_when_revision_is_unavailable(self):
+        failed = subprocess.CompletedProcess([], 128, stdout="", stderr="not a repository")
+        with patch.object(run, "cmd", return_value=failed):
+            with self.assertRaisesRegex(RuntimeError, "could not record source revision"):
+                run.source_metadata()
+
     def test_inspect_returns_project_scoped_container_ipv4(self):
         lab = run.Lab("tb025-network-test", Path("."))
         container = {

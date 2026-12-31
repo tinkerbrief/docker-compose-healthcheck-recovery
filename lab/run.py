@@ -78,6 +78,16 @@ def cmd(arguments, timeout=30, check=True):
         raise RuntimeError(f"{arguments[0]} command failed ({p.returncode}): {p.stderr[-1500:]}")
     return p
 
+def source_metadata():
+    safe_directory = f"safe.directory={ROOT}"
+    revision = cmd(["git", "-c", safe_directory, "rev-parse", "HEAD"], check=False)
+    dirty = cmd(["git", "-c", safe_directory, "status", "--porcelain"], check=False)
+    if revision.returncode:
+        raise RuntimeError(f"could not record source revision: {revision.stderr[-1000:]}")
+    if dirty.returncode:
+        raise RuntimeError(f"could not inspect source worktree: {dirty.stderr[-1000:]}")
+    return revision.stdout.strip(), bool(dirty.stdout.strip())
+
 def local_docker():
     if os.getenv("DOCKER_HOST") or os.getenv("DOCKER_CONTEXT"):
         raise RuntimeError("unset DOCKER_HOST and DOCKER_CONTEXT; use a dedicated local daemon")
@@ -307,10 +317,9 @@ def _run_experiment(args, interruptions):
     cases = ("healthy", "unhealthy_alive", "process_exit", "guarded_recovery") if args.mode == "smoke" else CASES
     repeats = 1 if args.mode == "smoke" else 3
     order = [list(cases if repeat % 2 else tuple(reversed(cases))) for repeat in range(1, repeats + 1)]
-    revision = cmd(["git", "rev-parse", "HEAD"], check=False)
-    dirty = cmd(["git", "status", "--porcelain"], check=False)
-    metadata = {"started_utc": now(), "mode": args.mode, "revision": revision.stdout.strip() if not revision.returncode else None,
-                "worktree_dirty": bool(dirty.stdout.strip()) if not dirty.returncode else None,
+    revision, worktree_dirty = source_metadata()
+    metadata = {"started_utc": now(), "mode": args.mode, "revision": revision,
+                "worktree_dirty": worktree_dirty,
                 "os": platform.platform(), "python": platform.python_version(), "cpu_count": os.cpu_count(),
                 "docker": docker_info[0], "docker_os": docker_info[1], "docker_architecture": docker_info[2],
                 "docker_memory_bytes": int(docker_info[3]), "docker_cpu_count": int(docker_info[4]),
